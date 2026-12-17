@@ -1,0 +1,114 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energy site",
+        "description": "Pick the Tesla energy site with your Wall Connector(s).",
+        "data": {
+          "energy_site_id": "Energy site"
+        }
+      },
+      "wall_connectors": {
+        "title": "Wall Connectors",
+        "description": "Wall Connectors whose schedule this integration controls.",
+        "data": {
+          "wall_connector_dins": "Wall Connectors"
+        }
+      },
+      "manual": {
+        "title": "Manual setup",
+        "description": "The Fleet API did not list your sites. Enter the energy site id and the Wall Connector DINs (comma separated).",
+        "data": {
+          "energy_site_id": "Energy site id",
+          "wall_connector_dins": "Wall Connector DINs",
+          "site_name": "Name"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Fleet API not reachable - check the Tesla Fleet integration.",
+      "no_wall_connectors": "This site has no Wall Connectors."
+    },
+    "abort": {
+      "already_configured": "This energy site is already configured.",
+      "tesla_fleet_missing": "Set up the official Tesla Fleet integration first (it provides the token; scope energy_cmds)."
+    }
+  },
+  "entity": {
+    "select": {
+      "mode": {
+        "name": "Režim nabíjení",
+        "state": {
+          "scheduled": "Jen podle rozvrhu",
+          "always": "Vždy povoleno",
+          "charge_now": "Nabíjet teď"
+        }
+      }
+    },
+    "button": {
+      "charge_now": {
+        "name": "Nabíjet teď"
+      },
+      "cancel_charge_now": {
+        "name": "Zrušit nabíjení teď"
+      }
+    },
+    "time": {
+      "schedule_start": {
+        "name": "Začátek rozvrhu"
+      },
+      "schedule_end": {
+        "name": "Konec rozvrhu"
+      }
+    },
+    "number": {
+      "charge_now_hours": {
+        "name": "Délka nabíjení teď"
+      }
+    },
+    "sensor": {
+      "charge_now_until": {
+        "name": "Nabíjení teď do"
+      },
+      "last_result": {
+        "name": "Poslední příkaz"
+      }
+    }
+  },
+  "services": {
+    "charge_now": {
+      "name": "Charge now",
+      "description": "Allow charging from now for the given hours (adds a temporary window, reverts automatically).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Site",
+          "description": "Only this site (default: all)."
+        },
+        "hours": {
+          "name": "Hours",
+          "description": "Duration (default: the Charge now duration entity)."
+        }
+      }
+    },
+    "cancel_charge_now": {
+      "name": "Cancel charge now",
+      "description": "End charge now and go back to the previous mode.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Site",
+          "description": "Only this site (default: all)."
+        }
+      }
+    },
+    "apply_schedule": {
+      "name": "Apply schedule",
+      "description": "Write the current mode and schedule to the Wall Connector(s) again.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Site",
+          "description": "Only this site (default: all)."
+        }
+      }
+    }
+  }
+}
