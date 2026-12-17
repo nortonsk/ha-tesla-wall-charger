@@ -1,4 +1,5 @@
 """Constants of the Tesla Wall Charger integration."""
+
 from datetime import timedelta
 
 DOMAIN = "tesla_wall_charger"
@@ -31,3 +32,5 @@ RETRY_REVERT = timedelta(minutes=5)
 SERVICE_CHARGE_NOW = "charge_now"
 SERVICE_CANCEL_CHARGE_NOW = "cancel_charge_now"
 SERVICE_APPLY = "apply_schedule"
+ATTR_CONFIG_ENTRY_ID = "config_entry_id"
+ATTR_HOURS = "hours"

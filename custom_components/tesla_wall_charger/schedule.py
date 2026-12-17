@@ -4,6 +4,7 @@ A Wall Connector Gen 3 schedule is a list of ``day_time_periods``: ``{"day_bitma
 [{"start_seconds": int, "end_seconds": int}]}`` with seconds since local midnight, in the time zone sent with the
 command. The connector refuses an empty list, even when the schedule is disabled.
 """
+
 from __future__ import annotations
 
 from datetime import datetime, time, timedelta
@@ -52,8 +53,9 @@ def merge(*schedules: list[dict]) -> list[dict]:
     return out
 
 
-def build_payload(*, din: str, enable_schedule: bool, day_time_periods: list[dict], time_zone_id: str,
-                  utc_offset_seconds: int) -> dict:
+def build_payload(
+    *, din: str, enable_schedule: bool, day_time_periods: list[dict], time_zone_id: str, utc_offset_seconds: int
+) -> dict:
     """Body of the Fleet API energy-site command `wc.configure_charge_schedule_request` (grpc_command), as sent by
     the Tesla app; identifier_type 4 = WALL_CONNECTOR_DIN. Periods are read in `time_zone_id`."""
     if not day_time_periods:
@@ -61,18 +63,28 @@ def build_payload(*, din: str, enable_schedule: bool, day_time_periods: list[dic
     return {
         "command_type": "grpc_command",
         "command_properties": {
-            "message": {"wc": {"configure_charge_schedule_request": {
-                "config": {
-                    "schedule": {"day_time_periods": day_time_periods},
-                    "delay": {"max_delay_seconds": 0},
-                    "enable_schedule": enable_schedule,
-                },
-                "time_zone": {
-                    "time_zone_id": time_zone_id,
-                    "time_zone_info": {"transitions": [
-                        {"local_time_utc_offset": utc_offset_seconds, "timestamp": {"nanos": 0, "seconds": 0}}]},
-                },
-            }}},
+            "message": {
+                "wc": {
+                    "configure_charge_schedule_request": {
+                        "config": {
+                            "schedule": {"day_time_periods": day_time_periods},
+                            "delay": {"max_delay_seconds": 0},
+                            "enable_schedule": enable_schedule,
+                        },
+                        "time_zone": {
+                            "time_zone_id": time_zone_id,
+                            "time_zone_info": {
+                                "transitions": [
+                                    {
+                                        "local_time_utc_offset": utc_offset_seconds,
+                                        "timestamp": {"nanos": 0, "seconds": 0},
+                                    }
+                                ]
+                            },
+                        },
+                    }
+                }
+            },
             "identifier_type": 4,
             "target_id": din,
         },

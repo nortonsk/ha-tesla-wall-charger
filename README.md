@@ -1,5 +1,9 @@
 # Tesla Wall Charger for Home Assistant
 
+> **Early beta (0.1.0).** A new project: the command payload comes from upstream and the integration is covered by
+> tests with a mocked Fleet API, but it has not been proven against many live Wall Connectors yet. Expect rough edges
+> and breaking changes before 1.0; please report problems with the *Last command* text and the diagnostics download.
+
 Control the **charge schedule of a Tesla Wall Connector Gen 3** from Home Assistant: keep charging blocked outside a
 schedule, allow it always, or **"Charge now"** for a few hours (default 4 h) – reverted automatically.
 
@@ -21,7 +25,16 @@ payload and the field test of the time-zone handling.
 | `number` **Charge now duration** | hours, 0.5–23 (default 4) |
 | `sensor` **Charge now until**, **Last command** | end of the temporary window; result of the last write (error text on failure) |
 
-Services: `tesla_wall_charger.charge_now` (`hours` optional), `cancel_charge_now`, `apply_schedule`.
+Actions: `tesla_wall_charger.charge_now` (`hours` optional), `cancel_charge_now`, `apply_schedule` – each with an
+optional `config_entry_id` (default: every configured site). Errors are shown as translated messages (English, Czech).
+
+The entities are **unavailable while the Tesla Fleet integration is not loaded** (it provides the token). A pending
+charge-now revert still runs and is retried until it succeeds.
+
+**Change the Wall Connectors later:** Settings → Devices & services → Tesla Wall Charger → ⋮ → *Reconfigure*.
+
+**Diagnostics:** the device page offers *Download diagnostics* (mode, window, last result, Tesla Fleet state); the energy
+site id and DINs are masked except for their last 4 characters.
 
 **The Fleet API cannot read a schedule back**, so this integration is the source of truth: every change is written to all
 selected Wall Connectors of the site and stored in Home Assistant. After installing, set mode + window once (or call
@@ -42,8 +55,15 @@ a failed revert (connector offline) is retried every 5 minutes.
 3. **Home Assistant:** Settings → Devices & services → *Application credentials* → add **Tesla Fleet** (Client ID +
    Secret) → add the **Tesla Fleet** integration → log in at Tesla and **grant the energy commands permission**.
 4. Install this integration (HACS custom repository `https://github.com/nortonsk/ha-tesla-wall-charger`, category
-   *Integration*, or copy `custom_components/tesla_wall_charger`), restart, add **Tesla Wall Charger**, pick the site and
-   the Wall Connector(s).
+   *Integration*, or copy `custom_components/tesla_wall_charger` – or unzip `tesla_wall_charger.zip` from a release
+   into `custom_components/tesla_wall_charger`), restart, add **Tesla Wall Charger**, pick the site and the Wall
+   Connector(s). Home Assistant 2025.6 or newer.
+
+## Removal
+
+Settings → Devices & services → Tesla Wall Charger → ⋮ → *Delete* (the stored schedule state is deleted with it), then
+remove the files or uninstall in HACS. The last schedule stays on the Wall Connector – set mode `always` first if you
+want charging unrestricted afterwards.
 
 ## Example dashboard card
 
@@ -71,10 +91,24 @@ empty period list, so the regular window is always sent (with `enable_schedule: 
 
 ## Development
 
-`python -m pytest tests` – the schedule logic (`schedule.py`) has no Home Assistant imports. CI: hassfest, HACS
-validation, tests.
+```sh
+python3.14 -m venv .venv && .venv/bin/pip install -r requirements_test.txt
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+.venv/bin/python -m pytest
+```
+
+`tests/test_schedule.py` covers the pure schedule logic (`schedule.py`, no Home Assistant imports); the other tests use
+[pytest-homeassistant-custom-component](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component) with a
+mocked Fleet API (config flow, reconfigure, setup, actions, charge now → revert, retries, diagnostics). CI runs
+hassfest, HACS validation, ruff and the tests. Publishing a GitHub release attaches `tesla_wall_charger.zip` (the
+manifest version is set from the tag), which HACS installs (`zip_release` in `hacs.json`).
+
+The structure follows Home Assistant's
+[integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) where it fits a
+custom integration: actions registered in `async_setup`, translated exceptions, `icons.json`, typed `runtime_data`,
+`PARALLEL_UPDATES`, diagnostics, a reconfigure flow and entity availability.
 
 ## Status
 
-1.0.0 (2026-12): written from the upstream payload; not yet verified against a live connector by this fork – open an issue
-with the *Last command* text if a write fails.
+**0.1.0 – early beta** (2026-12). See [CHANGELOG.md](CHANGELOG.md). Written from the upstream payload; not yet verified
+against a live connector by this fork – open an issue with the *Last command* text (and diagnostics) if a write fails.

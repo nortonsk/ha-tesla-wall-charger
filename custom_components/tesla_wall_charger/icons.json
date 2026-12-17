@@ -1,0 +1,54 @@
+{
+  "entity": {
+    "select": {
+      "mode": {
+        "default": "mdi:ev-station",
+        "state": {
+          "scheduled": "mdi:calendar-clock",
+          "always": "mdi:power-plug",
+          "charge_now": "mdi:lightning-bolt"
+        }
+      }
+    },
+    "button": {
+      "charge_now": {
+        "default": "mdi:lightning-bolt"
+      },
+      "cancel_charge_now": {
+        "default": "mdi:cancel"
+      }
+    },
+    "time": {
+      "schedule_start": {
+        "default": "mdi:clock-start"
+      },
+      "schedule_end": {
+        "default": "mdi:clock-end"
+      }
+    },
+    "number": {
+      "charge_now_hours": {
+        "default": "mdi:timer-outline"
+      }
+    },
+    "sensor": {
+      "charge_now_until": {
+        "default": "mdi:timer-sand"
+      },
+      "last_result": {
+        "default": "mdi:information-outline"
+      }
+    }
+  },
+  "services": {
+    "charge_now": {
+      "service": "mdi:lightning-bolt"
+    },
+    "cancel_charge_now": {
+      "service": "mdi:cancel"
+    },
+    "apply_schedule": {
+      "service": "mdi:upload"
+    }
+  }
+}

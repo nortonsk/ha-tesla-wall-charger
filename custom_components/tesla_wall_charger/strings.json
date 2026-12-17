@@ -23,14 +23,23 @@
           "wall_connector_dins": "Wall Connector DINs",
           "site_name": "Name"
         }
+      },
+      "reconfigure": {
+        "title": "Wall Connectors of {site}",
+        "description": "Pick the Wall Connectors this integration controls. If the Fleet API cannot list them, enter the DINs comma separated.",
+        "data": {
+          "wall_connector_dins": "Wall Connectors"
+        }
       }
     },
     "error": {
       "cannot_connect": "Fleet API not reachable - check the Tesla Fleet integration.",
-      "no_wall_connectors": "This site has no Wall Connectors."
+      "no_wall_connectors": "This site has no Wall Connectors.",
+      "no_dins": "Select or enter at least one Wall Connector."
     },
     "abort": {
       "already_configured": "This energy site is already configured.",
+      "reconfigure_successful": "The Wall Connectors were updated.",
       "tesla_fleet_missing": "Set up the official Tesla Fleet integration first (it provides the token; scope energy_cmds)."
     }
   },
@@ -109,6 +118,47 @@
           "description": "Only this site (default: all)."
         }
       }
+    }
+  },
+  "exceptions": {
+    "tesla_fleet_missing": {
+      "message": "The official Tesla Fleet integration is not set up; it provides the token (scope energy_cmds)."
+    },
+    "token_refresh_failed": {
+      "message": "Refreshing the Tesla Fleet token failed: {error}"
+    },
+    "token_rejected": {
+      "message": "The Fleet API rejected the token (401) - reconnect the Tesla Fleet integration."
+    },
+    "forbidden": {
+      "message": "The Fleet API refused access (403) - the Tesla Fleet login needs the energy_cmds scope."
+    },
+    "api_error": {
+      "message": "The Fleet API answered HTTP {status}: {text}"
+    },
+    "cannot_connect": {
+      "message": "The Fleet API is not reachable: {error}"
+    },
+    "command_refused": {
+      "message": "The Fleet API refused the command (code {code}): {text}"
+    },
+    "connector_refused": {
+      "message": "Wall Connector {din} refused the schedule: {error}"
+    },
+    "invalid_mode": {
+      "message": "Unknown charging mode {mode}."
+    },
+    "window_empty": {
+      "message": "Schedule start and end must differ."
+    },
+    "entry_not_found": {
+      "message": "No Tesla Wall Charger site with config entry id {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "The Tesla Wall Charger site {title} is not loaded."
+    },
+    "no_loaded_entries": {
+      "message": "No Tesla Wall Charger site is loaded."
     }
   }
 }

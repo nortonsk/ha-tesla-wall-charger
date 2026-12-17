@@ -1,0 +1,37 @@
+[project]
+name = "ha-tesla-wall-charger"
+version = "0.1.0"
+description = "Home Assistant custom integration: charge schedule of the Tesla Wall Connector Gen 3 via the Fleet API"
+requires-python = ">=3.13"
+license = "MIT"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F",   # pycodestyle, pyflakes
+  "I",             # isort
+  "UP",            # pyupgrade
+  "B",             # bugbear
+  "SIM",           # simplify
+  "ASYNC",         # async pitfalls
+  "LOG", "G",      # logging (lazy % formatting)
+  "PIE", "RUF",
+  "PT",            # pytest style
+  "TID",           # tidy imports
+]
+ignore = ["RUF001", "RUF002", "RUF003"]  # en dash / Czech text in strings and comments is intended
+
+[tool.ruff.lint.isort]
+known-first-party = ["custom_components.tesla_wall_charger"]
+
+[tool.ruff.lint.flake8-pytest-style]
+fixture-parentheses = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
