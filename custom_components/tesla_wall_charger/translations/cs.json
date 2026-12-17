@@ -1,0 +1,164 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energetické místo",
+        "description": "Vyberte energetické místo Tesla s vaším Wall Connectorem.",
+        "data": {
+          "energy_site_id": "Energetické místo"
+        }
+      },
+      "wall_connectors": {
+        "title": "Wall Connectory",
+        "description": "Wall Connectory, jejichž rozvrh tato integrace ovládá.",
+        "data": {
+          "wall_connector_dins": "Wall Connectory"
+        }
+      },
+      "manual": {
+        "title": "Ruční nastavení",
+        "description": "Fleet API nevrátilo vaše místa. Zadejte ID energetického místa a DIN Wall Connectorů (oddělené čárkou).",
+        "data": {
+          "energy_site_id": "ID energetického místa",
+          "wall_connector_dins": "DIN Wall Connectorů",
+          "site_name": "Název"
+        }
+      },
+      "reconfigure": {
+        "title": "Wall Connectory místa {site}",
+        "description": "Vyberte Wall Connectory, které tato integrace ovládá. Pokud je Fleet API nevypíše, zadejte DIN oddělené čárkou.",
+        "data": {
+          "wall_connector_dins": "Wall Connectory"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Fleet API není dostupné - zkontrolujte integraci Tesla Fleet.",
+      "no_wall_connectors": "Toto místo nemá žádný Wall Connector.",
+      "no_dins": "Vyberte nebo zadejte alespoň jeden Wall Connector."
+    },
+    "abort": {
+      "already_configured": "Toto energetické místo už je nastavené.",
+      "reconfigure_successful": "Wall Connectory byly změněny.",
+      "tesla_fleet_missing": "Nejdřív nastavte oficiální integraci Tesla Fleet (poskytuje token; oprávnění energy_cmds)."
+    }
+  },
+  "entity": {
+    "select": {
+      "mode": {
+        "name": "Režim nabíjení",
+        "state": {
+          "scheduled": "Jen podle rozvrhu",
+          "always": "Vždy povoleno",
+          "charge_now": "Nabíjet teď"
+        }
+      }
+    },
+    "button": {
+      "charge_now": {
+        "name": "Nabíjet teď"
+      },
+      "cancel_charge_now": {
+        "name": "Zrušit nabíjení teď"
+      }
+    },
+    "time": {
+      "schedule_start": {
+        "name": "Začátek rozvrhu"
+      },
+      "schedule_end": {
+        "name": "Konec rozvrhu"
+      }
+    },
+    "number": {
+      "charge_now_hours": {
+        "name": "Délka nabíjení teď"
+      }
+    },
+    "sensor": {
+      "charge_now_until": {
+        "name": "Nabíjení teď do"
+      },
+      "last_result": {
+        "name": "Poslední příkaz"
+      }
+    }
+  },
+  "services": {
+    "charge_now": {
+      "name": "Nabíjet teď",
+      "description": "Povolí nabíjení od teď na zadaný počet hodin (přidá dočasné okno, vrátí se samo).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Místo",
+          "description": "Jen toto místo (výchozí: všechna)."
+        },
+        "hours": {
+          "name": "Hodiny",
+          "description": "Délka (výchozí: entita Délka nabíjení teď)."
+        }
+      }
+    },
+    "cancel_charge_now": {
+      "name": "Zrušit nabíjení teď",
+      "description": "Ukončí nabíjení teď a vrátí předchozí režim.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Místo",
+          "description": "Jen toto místo (výchozí: všechna)."
+        }
+      }
+    },
+    "apply_schedule": {
+      "name": "Použít rozvrh",
+      "description": "Znovu zapíše aktuální režim a rozvrh do Wall Connectoru.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Místo",
+          "description": "Jen toto místo (výchozí: všechna)."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "tesla_fleet_missing": {
+      "message": "Oficiální integrace Tesla Fleet není nastavená; poskytuje token (oprávnění energy_cmds)."
+    },
+    "token_refresh_failed": {
+      "message": "Obnovení tokenu Tesla Fleet selhalo: {error}"
+    },
+    "token_rejected": {
+      "message": "Fleet API odmítlo token (401) - znovu připojte integraci Tesla Fleet."
+    },
+    "forbidden": {
+      "message": "Fleet API odmítlo přístup (403) - přihlášení Tesla Fleet potřebuje oprávnění energy_cmds."
+    },
+    "api_error": {
+      "message": "Fleet API odpovědělo HTTP {status}: {text}"
+    },
+    "cannot_connect": {
+      "message": "Fleet API není dostupné: {error}"
+    },
+    "command_refused": {
+      "message": "Fleet API odmítlo příkaz (kód {code}): {text}"
+    },
+    "connector_refused": {
+      "message": "Wall Connector {din} odmítl rozvrh: {error}"
+    },
+    "invalid_mode": {
+      "message": "Neznámý režim nabíjení {mode}."
+    },
+    "window_empty": {
+      "message": "Začátek a konec rozvrhu se musí lišit."
+    },
+    "entry_not_found": {
+      "message": "Žádné místo Tesla Wall Charger s ID záznamu {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "Místo Tesla Wall Charger {title} není načtené."
+    },
+    "no_loaded_entries": {
+      "message": "Žádné místo Tesla Wall Charger není načtené."
+    }
+  }
+}

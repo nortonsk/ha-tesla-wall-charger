@@ -1,209 +1,114 @@
-# Tesla Wall Connector pour Home Assistant
+# Tesla Wall Charger for Home Assistant
 
-Piloter le planning de charge interne de bornes Tesla Wall Connector depuis
-Home Assistant, **avec le jeton OAuth de l'integration `tesla_fleet`**, donc
-sans jeton fige qui expire.
+> **Early beta (0.1.0).** A new project: the command payload comes from upstream and the integration is covered by
+> tests with a mocked Fleet API, but it has not been proven against many live Wall Connectors yet. Expect rough edges
+> and breaking changes before 1.0; please report problems with the *Last command* text and the diagnostics download.
 
-## Le probleme resolu
+Control the **charge schedule of a Tesla Wall Connector Gen 3** from Home Assistant: keep charging blocked outside a
+schedule, allow it always, or **"Charge now"** for a few hours (default 4 h) – reverted automatically.
 
-Home Assistant expose les Wall Connectors a travers l'integration core
-`tesla_fleet` : les capteurs remontent, le coordonnateur interroge la passerelle,
-mais **aucun module de commande ne les adresse**. `switch.py`, `number.py`,
-`select.py` et `button.py` de l'integration ne mentionnent jamais les bornes.
-Seul `sensor.py` les lit.
+The built-in `tesla_wall_connector` integration only reads the local API (read-only), and the car-side integrations
+(Tessie, Tesla Fleet, Teslemetry) cannot change a schedule that lives **on the Wall Connector**. This integration sends
+the same Fleet API energy-site command the Tesla app uses, `wc.configure_charge_schedule_request`, with the OAuth token of
+the official **Tesla Fleet** integration (nothing stored here).
 
-La seule facon de commander une borne etait donc d'ecrire soi-meme l'appel HTTP
-vers l'API Fleet, avec un jeton d'acces recopie dans `secrets.yaml`. Or ce jeton
-expire en quelques heures.
+Based on [TheBarnHome/tesla-wc3-scheduller](https://github.com/TheBarnHome/tesla-wc3-scheduller) (MIT) – thanks for the
+payload and the field test of the time-zone handling.
 
-L'integration officielle, elle, ne stocke jamais de jeton : elle passe un
-callback qui en reclame un valide a chaque requete.
+## Entities (one device per energy site)
 
-```python
-async def _get_access_token() -> str:
-    await oauth_session.async_ensure_token_valid()
-    return oauth_session.token[CONF_ACCESS_TOKEN]
-```
+| Entity | What |
+|---|---|
+| `select` **Charging mode** | `scheduled` (only in the schedule window), `always` (schedule off), `charge_now` |
+| `button` **Charge now** / **Cancel charge now** | temporary window from now for *Charge now duration*, then back to the previous mode |
+| `time` **Schedule start** / **Schedule end** | the regular window (local time; across midnight is fine) |
+| `number` **Charge now duration** | hours, 0.5–23 (default 4) |
+| `sensor` **Charge now until**, **Last command** | end of the temporary window; result of the last write (error text on failure) |
 
-Ce composant fait la meme chose : il demande le jeton a l'entree de
-configuration `tesla_fleet`, qui le rafraichit, puis envoie la commande gRPC
-`configure_charge_schedule_request` a la borne visee.
+Actions: `tesla_wall_charger.charge_now` (`hours` optional), `cancel_charge_now`, `apply_schedule` – each with an
+optional `config_entry_id` (default: every configured site). Errors are shown as translated messages (English, Czech).
 
-## Ce que fait le composant
+The entities are **unavailable while the Tesla Fleet integration is not loaded** (it provides the token). A pending
+charge-now revert still runs and is retried until it succeeds.
 
-Un seul service : `tesla_wc3_schedule.configure_charge_schedule`. Il envoie le
-planning a une ou plusieurs bornes, designees par leur DIN.
+**Change the Wall Connectors later:** Settings → Devices & services → Tesla Wall Charger → ⋮ → *Reconfigure*.
 
-## Prerequis
+**Diagnostics:** the device page offers *Download diagnostics* (mode, window, last result, Tesla Fleet state); the energy
+site id and DINs are masked except for their last 4 characters.
 
-- Home Assistant 2024.1 ou plus recent ;
-- l'integration `tesla_fleet` configuree et connectee — c'est elle qui detient le
-  jeton, et elle doit avoir le scope `energy_cmds`, ce que Home Assistant
-  demande par defaut.
+**The Fleet API cannot read a schedule back**, so this integration is the source of truth: every change is written to all
+selected Wall Connectors of the site and stored in Home Assistant. After installing, set mode + window once (or call
+`apply_schedule`) so the connector matches. A charge-now that ends while Home Assistant is down is reverted at start-up;
+a failed revert (connector offline) is retried every 5 minutes.
 
-## Installation
+## Requirements: Tesla Fleet API app + the official Tesla Fleet integration
 
-### Par HACS
+1. **Tesla developer account** – <https://developer.tesla.com> → create an application:
+   - allowed **redirect URI** `https://my.home-assistant.io/redirect/oauth`; allowed origin = your domain.
+   - **Scopes:** *Energy product information* (`energy_device_data`) and **Energy product commands** (`energy_cmds`),
+     plus *Profile* and `offline_access` (vehicle scopes only if you also want the cars in Tesla Fleet).
+   - Note the **Client ID** and **Client Secret**. Fleet API usage is billed per request with a monthly free credit –
+     schedule commands are a few requests a day.
+2. **Public key on your domain** (Tesla requires it for the partner registration of the app):
+   `https://<your-domain>/.well-known/appspecific/com.tesla.3p.public-key.pem` (EC prime256v1 public key). See the
+   [Tesla Fleet integration docs](https://www.home-assistant.io/integrations/tesla_fleet/).
+3. **Home Assistant:** Settings → Devices & services → *Application credentials* → add **Tesla Fleet** (Client ID +
+   Secret) → add the **Tesla Fleet** integration → log in at Tesla and **grant the energy commands permission**.
+4. Install this integration (HACS custom repository `https://github.com/nortonsk/ha-tesla-wall-charger`, category
+   *Integration*, or copy `custom_components/tesla_wall_charger` – or unzip `tesla_wall_charger.zip` from a release
+   into `custom_components/tesla_wall_charger`), restart, add **Tesla Wall Charger**, pick the site and the Wall
+   Connector(s). Home Assistant 2025.6 or newer.
 
-1. HACS > Integrations > les trois points > Depots personnalises ;
-2. ajouter l'URL de ce depot, categorie **Integration** ;
-3. installer « Tesla Wall Connector », puis redemarrer Home Assistant.
+## Removal
 
-### A la main
+Settings → Devices & services → Tesla Wall Charger → ⋮ → *Delete* (the stored schedule state is deleted with it), then
+remove the files or uninstall in HACS. The last schedule stays on the Wall Connector – set mode `always` first if you
+want charging unrestricted afterwards.
 
-Copier `custom_components/tesla_wc3_schedule/` dans le dossier
-`custom_components/` de la configuration Home Assistant, puis redemarrer.
-
-## Configuration
-
-Ajouter la ligne suivante dans `configuration.yaml` :
-
-```yaml
-tesla_wc3_schedule:
-```
-
-Aucun autre reglage : le site d'energie et les bornes sont passes au service.
-
-Le domaine est volontairement distinct de `tesla_wall_connector` : Home
-Assistant core expose deja une integration de ce nom, qui lit les bornes en
-local et les decouvre en DHCP. Un composant custom du meme domaine la masque,
-et faute de `config_flow` cote custom, chaque decouverte echoue en erreur.
-
-## Le service
-
-| Champ | Requis | Description |
-| --- | --- | --- |
-| `energy_site_id` | oui | Identifiant du site d'energie qui porte les bornes. |
-| `wall_connector_dins` | oui | Un ou plusieurs DIN, separes par des virgules. |
-| `enable_schedule` | oui | Active ou desactive le planning interne. |
-| `day_time_periods` | oui | Periodes au format Tesla, en JSON ou en YAML. |
-| `base_url` | non | Force l'endpoint regional ; deduit du jeton sinon. |
-| `time_zone_id` | non | Fuseau des periodes ; celui de Home Assistant par defaut. |
-| `dry_run` | non | Valide le jeton et la cible sans rien envoyer. |
-
-Le service renvoie la reponse de l'API Fleet, borne par borne, si l'appel est
-fait avec `return_response: true`.
-
-### Verifier l'authentification sans rien modifier
+## Example dashboard card
 
 ```yaml
-action: tesla_wc3_schedule.configure_charge_schedule
-data:
-  energy_site_id: 1234567890123456
-  wall_connector_dins: "1XXXXXXXXXXXXX,2XXXXXXXXXXXXX"
-  enable_schedule: true
-  day_time_periods:
-    - day_bitmask: 127
-      time_periods:
-        - start_seconds: 79200
-          end_seconds: 82800
-  dry_run: true
-response_variable: resultat
+type: entities
+title: Wall Connector
+entities:
+  - select.wall_charger_home_charging_mode
+  - button.wall_charger_home_charge_now
+  - sensor.wall_charger_home_charge_now_until
+  - time.wall_charger_home_schedule_start
+  - time.wall_charger_home_schedule_end
+  - number.wall_charger_home_charge_now_duration
+  - sensor.wall_charger_home_last_command
 ```
 
-## Migration depuis un `rest_command`
+## How it works
 
-Le service remplace le `rest_command` **et** la boucle sur les DIN : il adresse
-lui-meme chaque borne de la liste.
+`POST /api/1/energy_sites/{id}/command` with `command_type: grpc_command` and
+`message.wc.configure_charge_schedule_request` (`config.schedule.day_time_periods`, `config.enable_schedule`,
+`time_zone`), `identifier_type: 4` (Wall Connector DIN), `target_id: <DIN>`. Periods are seconds since local midnight in
+Home Assistant's time zone (current UTC offset). A window across midnight is sent as two periods. The connector rejects an
+empty period list, so the regular window is always sent (with `enable_schedule: false` in mode `always`). The answer's
+`ConfigureChargeScheduleResponse.error` must be `NONE` (1), otherwise the command counts as failed.
 
-Avant :
+## Development
 
-```yaml
-sequence:
-  - variables:
-      wall_connector_dins: "1XXXXXXXXXXXXX,2XXXXXXXXXXXXX"
-  - repeat:
-      for_each: >-
-        {{ wall_connector_dins.split(',') | map('trim') | reject('eq', '') | list }}
-      sequence:
-        - service: rest_command.tesla_wall_connector_configure_charge_schedule
-          data:
-            base_url: https://fleet-api.prd.eu.vn.cloud.tesla.com
-            access_token: !secret tesla_access_token
-            energy_site_id: 1234567890123456
-            wall_connector_din: "{{ repeat.item }}"
-            enable_schedule: "{{ enable_schedule | bool }}"
-            day_time_periods_json: "{{ day_time_periods_json }}"
+```sh
+python3.14 -m venv .venv && .venv/bin/pip install -r requirements_test.txt
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+.venv/bin/python -m pytest
 ```
 
-Apres :
+`tests/test_schedule.py` covers the pure schedule logic (`schedule.py`, no Home Assistant imports); the other tests use
+[pytest-homeassistant-custom-component](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component) with a
+mocked Fleet API (config flow, reconfigure, setup, actions, charge now → revert, retries, diagnostics). CI runs
+hassfest, HACS validation, ruff and the tests. Publishing a GitHub release attaches `tesla_wall_charger.zip` (the
+manifest version is set from the tag), which HACS installs (`zip_release` in `hacs.json`).
 
-```yaml
-sequence:
-  - action: tesla_wc3_schedule.configure_charge_schedule
-    data:
-      energy_site_id: 1234567890123456
-      wall_connector_dins: "1XXXXXXXXXXXXX,2XXXXXXXXXXXXX"
-      enable_schedule: "{{ enable_schedule | bool }}"
-      day_time_periods: "{{ day_time_periods_json }}"
-```
+The structure follows Home Assistant's
+[integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) where it fits a
+custom integration: actions registered in `async_setup`, translated exceptions, `icons.json`, typed `runtime_data`,
+`PARALLEL_UPDATES`, diagnostics, a reconfigure flow and entity availability.
 
-Le jeton et l'URL d'endpoint n'ont plus a etre stockes nulle part : le premier
-venait d'un secret qu'il faut supprimer, la seconde est deduite du jeton.
+## Status
 
-La logique metier des automatisations ne bouge pas, y compris l'astuce de la
-fenetre UTC deja ecoulee : une borne TWC3 refuse une liste `day_time_periods`
-vide, meme lorsque le planning est desactive.
-
-## Limites connues
-
-- **Le planning appartient a la borne.** Il est lu dans le fuseau declare a
-  l'envoi, et l'application Tesla affiche ces memes heures : le service declare
-  donc par defaut celui de Home Assistant, avec son decalage courant, pour que
-  les periodes soient des heures locales. Declarer `UTC` est possible, mais les
-  heures envoyees sont alors comprises comme UTC et affichees telles quelles.
-- **Pas d'interface de configuration.** Le service prend le site et les bornes
-  en parametres, ce qui garde la configuration dans Git plutot que dans
-  `.storage`. Un config flow pourra venir plus tard.
-- **Un seul site d'energie.** Le premier site portant des bornes est suppose
-  etre le bon.
-
-## Notes techniques
-
-Ce composant s'appuie uniquement sur des API publiques de Home Assistant :
-
-- `homeassistant.helpers.config_entry_oauth2_flow.async_get_config_entry_implementation`
-- `homeassistant.helpers.config_entry_oauth2_flow.OAuth2Session`
-- `homeassistant.helpers.aiohttp_client.async_get_clientsession`
-
-Le corps envoye reproduit celui de la passerelle :
-
-```json
-{
-  "command_type": "grpc_command",
-  "command_properties": {
-    "message": {"wc": {"configure_charge_schedule_request": { }}},
-    "identifier_type": 4,
-    "target_id": "<DIN de la borne>"
-  }
-}
-```
-
-`identifier_type: 4` vaut `EnergyDeviceIdentifierType.WALL_CONNECTOR_DIN`. Le
-`target_id` est indispensable des qu'un site porte plusieurs bornes : sans lui,
-la commande ne sait pas quelle borne viser.
-
-La bibliotheque `tesla_fleet_api` installee avec Home Assistant possede deja une
-methode `_command()` sur le client de site d'energie, qui poste sur le meme
-endpoint. Elle n'est pas utilisee ici parce qu'elle n'emet pas de `target_id`.
-
-Un HTTP 200 ne veut pas dire que la borne a accepte : elle renvoie sa propre
-enumeration `WCChargeScheduleError`, ou `NONE` vaut **1** et `INVALID` vaut 0.
-Un `error: 1` est donc un succes, et le composant refuse tout autre code
-(`NO_INTERNET`, `NON_VOLATILE_DATA_READ_WRITE_FAIL`, `INTERNAL`) en citant le
-`request_id` de l'appel, pour qu'une commande rejetee ne passe pas inapercue
-dans une automatisation.
-
-Le fuseau est la partie la moins evidente du protocole. La commande
-`get_config`, qui n'est pas utilisée ici, permet de relire ce que la borne a
-enregistre : elle stocke les periodes telles quelles, sans fuseau. Mesure faite
-sur une borne, voiture branchee et charge en cours : une fenetre
-`20:00-21:00` annoncee en `UTC` a **autorise la charge a 22:06 heure de
-Paris**, et une fenetre entierement ecoulee l'a **coupee en 25 secondes**. La
-borne applique donc les periodes dans le fuseau declare, et l'application Tesla
-affiche ces memes heures. D'ou le choix de declarer la zone de Home Assistant
-plutot que `UTC`.
-
-## Licence
-
-MIT.
+**0.1.0 – early beta** (2026-12). See [CHANGELOG.md](CHANGELOG.md). Written from the upstream payload; not yet verified
+against a live connector by this fork – open an issue with the *Last command* text (and diagnostics) if a write fails.

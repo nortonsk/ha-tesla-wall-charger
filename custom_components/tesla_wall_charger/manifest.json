@@ -1,0 +1,13 @@
+{
+  "domain": "tesla_wall_charger",
+  "name": "Tesla Wall Charger",
+  "codeowners": ["@nortonsk"],
+  "config_flow": true,
+  "dependencies": ["tesla_fleet"],
+  "documentation": "https://github.com/nortonsk/ha-tesla-wall-charger",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/nortonsk/ha-tesla-wall-charger/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

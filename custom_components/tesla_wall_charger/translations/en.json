@@ -1,0 +1,164 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energy site",
+        "description": "Pick the Tesla energy site with your Wall Connector(s).",
+        "data": {
+          "energy_site_id": "Energy site"
+        }
+      },
+      "wall_connectors": {
+        "title": "Wall Connectors",
+        "description": "Wall Connectors whose schedule this integration controls.",
+        "data": {
+          "wall_connector_dins": "Wall Connectors"
+        }
+      },
+      "manual": {
+        "title": "Manual setup",
+        "description": "The Fleet API did not list your sites. Enter the energy site id and the Wall Connector DINs (comma separated).",
+        "data": {
+          "energy_site_id": "Energy site id",
+          "wall_connector_dins": "Wall Connector DINs",
+          "site_name": "Name"
+        }
+      },
+      "reconfigure": {
+        "title": "Wall Connectors of {site}",
+        "description": "Pick the Wall Connectors this integration controls. If the Fleet API cannot list them, enter the DINs comma separated.",
+        "data": {
+          "wall_connector_dins": "Wall Connectors"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Fleet API not reachable - check the Tesla Fleet integration.",
+      "no_wall_connectors": "This site has no Wall Connectors.",
+      "no_dins": "Select or enter at least one Wall Connector."
+    },
+    "abort": {
+      "already_configured": "This energy site is already configured.",
+      "reconfigure_successful": "The Wall Connectors were updated.",
+      "tesla_fleet_missing": "Set up the official Tesla Fleet integration first (it provides the token; scope energy_cmds)."
+    }
+  },
+  "entity": {
+    "select": {
+      "mode": {
+        "name": "Charging mode",
+        "state": {
+          "scheduled": "Only in schedule",
+          "always": "Always allowed",
+          "charge_now": "Charge now"
+        }
+      }
+    },
+    "button": {
+      "charge_now": {
+        "name": "Charge now"
+      },
+      "cancel_charge_now": {
+        "name": "Cancel charge now"
+      }
+    },
+    "time": {
+      "schedule_start": {
+        "name": "Schedule start"
+      },
+      "schedule_end": {
+        "name": "Schedule end"
+      }
+    },
+    "number": {
+      "charge_now_hours": {
+        "name": "Charge now duration"
+      }
+    },
+    "sensor": {
+      "charge_now_until": {
+        "name": "Charge now until"
+      },
+      "last_result": {
+        "name": "Last command"
+      }
+    }
+  },
+  "services": {
+    "charge_now": {
+      "name": "Charge now",
+      "description": "Allow charging from now for the given hours (adds a temporary window, reverts automatically).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Site",
+          "description": "Only this site (default: all)."
+        },
+        "hours": {
+          "name": "Hours",
+          "description": "Duration (default: the Charge now duration entity)."
+        }
+      }
+    },
+    "cancel_charge_now": {
+      "name": "Cancel charge now",
+      "description": "End charge now and go back to the previous mode.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Site",
+          "description": "Only this site (default: all)."
+        }
+      }
+    },
+    "apply_schedule": {
+      "name": "Apply schedule",
+      "description": "Write the current mode and schedule to the Wall Connector(s) again.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Site",
+          "description": "Only this site (default: all)."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "tesla_fleet_missing": {
+      "message": "The official Tesla Fleet integration is not set up; it provides the token (scope energy_cmds)."
+    },
+    "token_refresh_failed": {
+      "message": "Refreshing the Tesla Fleet token failed: {error}"
+    },
+    "token_rejected": {
+      "message": "The Fleet API rejected the token (401) - reconnect the Tesla Fleet integration."
+    },
+    "forbidden": {
+      "message": "The Fleet API refused access (403) - the Tesla Fleet login needs the energy_cmds scope."
+    },
+    "api_error": {
+      "message": "The Fleet API answered HTTP {status}: {text}"
+    },
+    "cannot_connect": {
+      "message": "The Fleet API is not reachable: {error}"
+    },
+    "command_refused": {
+      "message": "The Fleet API refused the command (code {code}): {text}"
+    },
+    "connector_refused": {
+      "message": "Wall Connector {din} refused the schedule: {error}"
+    },
+    "invalid_mode": {
+      "message": "Unknown charging mode {mode}."
+    },
+    "window_empty": {
+      "message": "Schedule start and end must differ."
+    },
+    "entry_not_found": {
+      "message": "No Tesla Wall Charger site with config entry id {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "The Tesla Wall Charger site {title} is not loaded."
+    },
+    "no_loaded_entries": {
+      "message": "No Tesla Wall Charger site is loaded."
+    }
+  }
+}

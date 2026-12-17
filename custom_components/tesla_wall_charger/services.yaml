@@ -1,0 +1,26 @@
+charge_now:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: tesla_wall_charger
+    hours:
+      example: 4
+      selector:
+        number:
+          min: 0.25
+          max: 23
+          step: 0.25
+          unit_of_measurement: h
+cancel_charge_now:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: tesla_wall_charger
+apply_schedule:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: tesla_wall_charger
